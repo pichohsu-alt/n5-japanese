@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="N5日文複習" />
+  <title>N5 日文自學複習 App（大家的日本語 1-50課 MP3版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif; -webkit-tap-highlight-color: transparent; background-color: #f8fafc; }
+    .jp { font-family: 'Noto Sans JP', 'Noto Sans TC', sans-serif; }
+    .flashcard-inner { transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+    .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+    .flashcard-front, .flashcard-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flashcard-back { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">あ</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight text-slate-900">N5/N4 日文自學複習</h1>
+          <p class="text-[11px] text-slate-500">大家的日本語 1–50 課（含 MP3）× GOGOGO × NHK</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100">
+          已熟記 <span id="masteredCount">0</span> 字
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4">
+
+    <!-- 1. 大家的日本語 1-50課 專區（預設首頁） -->
+    <section id="tab-minna" class="space-y-4">
+      <div class="bg-gradient-to-r from-indigo-600 to-blue-500 rounded-2xl p-4 text-white shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg">大家的日本語｜第 1–50 課分課教室</h2>
+          <p class="text-xs text-indigo-50 mt-1">搭配 MP3 音檔 × 3D 翻卡背單字 × 句型 × 隨堂測驗</p>
+        </div>
+        <a href="https://www.youtube.com/playlist?list=PLynCeSdpMqxCW-AfMtmIlASAMUVq8wX6k" target="_blank" rel="noopener noreferrer"
+           class="shrink-0 bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-3 py-2 rounded-xl border border-white/30">
+          YouTube ↗
+        </a>
+      </div>
+
+      <!-- 課次選擇器 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center gap-2">
+        <label class="text-xs font-bold text-slate-600 shrink-0">選擇課次：</label>
+        <select id="minnaLessonSelect" onchange="selectMinnaLesson(Number(this.value))"
+                class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+        </select>
+        <button onclick="prevMinnaLesson()" class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">◀</button>
+        <button onclick="nextMinnaLesson()" class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">▶</button>
+      </div>
+
+      <!-- MP3 播放器與語速控制 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-indigo-700">🎧 本課 MP3 音檔：<code id="minnaMp3Name" class="bg-indigo-50 px-1.5 py-0.5 rounded">01.mp3</code></span>
+          <label class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer hover:bg-slate-200">
+            載入本機 MP3
+            <input type="file" accept="audio/mp3,audio/*" class="hidden" onchange="loadLocalMp3(event)" />
+          </label>
+        </div>
+        <audio id="minnaAudioPlayer" controls class="w-full h-10"></audio>
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-[11px] text-slate-400">若將 MP3 資料夾放於同一目錄會自動載入，亦可手動選檔</span>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="setRate(0.75)" id="rate-075" class="rate-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">0.75x</button>
+            <button onclick="setRate(0.9)" id="rate-09" class="rate-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white">0.9x</button>
+            <button onclick="setRate(1.0)" id="rate-10" class="rate-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">1.0x</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 課內四模組切換 -->
+      <div class="grid grid-cols-4 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
+        <button onclick="switchMinnaMode('flashcard')" id="mmode-flashcard" class="mmode-btn py-2 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm">🃏 翻卡</button>
+        <button onclick="switchMinnaMode('vocab')" id="mmode-vocab" class="mmode-btn py-2 rounded-xl text-xs font-bold text-slate-600">🗂️ 單字</button>
+        <button onclick="switchMinnaMode('grammar')" id="mmode-grammar" class="mmode-btn py-2 rounded-xl text-xs font-bold text-slate-600">📌 句型</button>
+        <button onclick="switchMinnaMode('quiz')" id="mmode-quiz" class="mmode-btn py-2 rounded-xl text-xs font-bold text-slate-600">📝 測驗</button>
+      </div>
+
+      <!-- 模組：3D 翻卡 -->
+      <div id="minna-panel-flashcard" class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold text-slate-500">點擊卡片翻面查看中文意思</span>
+          <span id="minnaCardProgress" class="text-xs font-bold text-indigo-700">1 / 1</span>
+        </div>
+        <div id="minnaFlashcard" class="flashcard cursor-pointer w-full h-60 relative" onclick="this.classList.toggle('flipped')">
+          <div class="flashcard-inner w-full h-full relative">
+            <div class="flashcard-front absolute inset-0 bg-white rounded-3xl border border-slate-200 shadow-md flex flex-col items-center justify-center p-6 text-center">
+              <span id="mCardTag" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 mb-3">第 1 課</span>
+              <div id="mCardJp" class="jp text-3xl font-bold text-slate-900 mb-2">わたし</div>
+              <div id="mCardKana" class="jp text-base text-rose-500 font-medium">わたし</div>
+            </div>
+            <div class="flashcard-back absolute inset-0 bg-indigo-50 rounded-3xl border border-indigo-200 shadow-md flex flex-col items-center justify-center p-6 text-center">
+              <div id="mCardZh" class="text-2xl font-bold text-indigo-900 mb-4">我</div>
+              <div class="flex gap-2">
+                <button onclick="event.stopPropagation(); speakMinnaCard()" class="px-4 py-1.5 rounded-full bg-white text-indigo-700 text-xs font-bold border border-indigo-200 shadow-sm">🔊 聽發音</button>
+                <button onclick="event.stopPropagation(); masterMinnaCard()" id="mCardMasterBtn" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-bold shadow-sm">標記熟記</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <button onclick="prevMinnaCard()" class="py-2.5 rounded-2xl bg-white text-slate-700 font-bold text-sm border border-slate-200">← 上一張</button>
+          <button onclick="speakMinnaCard()" class="py-2.5 rounded-2xl bg-slate-900 text-white font-bold text-sm">🔊 發音</button>
+          <button onclick="nextMinnaCard()" class="py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm">下一張 →</button>
+        </div>
+      </div>
+
+      <!-- 模組：單字列表 -->
+      <div id="minna-panel-vocab" class="hidden space-y-2.5"></div>
+
+      <!-- 模組：重點句型 -->
+      <div id="minna-panel-grammar" class="hidden space-y-3"></div>
+
+      <!-- 模組：隨堂測驗 -->
+      <div id="minna-panel-quiz" class="hidden space-y-3"></div>
+
+      <!-- YouTube 播放清單 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600">搭配 YouTube 教學播放清單</span>
+        </div>
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-900">
+          <iframe class="w-full h-full"
+                  src="https://www.youtube.com/embed/videoseries?list=PLynCeSdpMqxCW-AfMtmIlASAMUVq8wX6k"
+                  title="大家的日本語 播放清單" frameborder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 日本語GOGOGO 專區 -->
+    <section id="tab-resources" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-rose-500 to-orange-400 rounded-2xl p-4 text-white shadow-sm">
+        <h2 class="font-bold text-lg">日本語GOGOGO 1（L1–L10）</h2>
+        <p class="text-xs text-rose-50 mt-1">支援影片內嵌與快速發音複習。</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+        <div class="aspect-video w-full rounded-xl overflow-hidden bg-slate-900">
+          <iframe class="w-full h-full" src="https://www.youtube.com/embed/iy65Ck15mnw" title="日本語GOGOGO 1 L1" frameborder="0" allowfullscreen></iframe>
+        </div>
+        <div class="text-xs text-slate-500">可於「擴充匯入」分頁隨時新增其他自訂字卡。</div>
+      </div>
+    </section>
+
+    <!-- 3. NHK 簡明日語 專區 -->
+    <section id="tab-nhk" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-500 rounded-2xl p-4 text-white shadow-sm">
+        <h2 class="font-bold text-lg">NHK 簡明日語</h2>
+        <p class="text-xs text-emerald-50 mt-1">基礎會話句型與發音練習。</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+        <div class="jp text-lg font-bold">はるさんハウスはどこですか。</div>
+        <div class="text-sm text-slate-600">春奶奶之家在哪兒？</div>
+        <button onclick="speakText('はるさんハウスはどこですか。')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔊 播放</button>
+      </div>
+    </section>
+
+    <!-- 4. 擴充匯入分頁 -->
+    <section id="tab-upload" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <h2 class="font-bold text-base text-slate-900">📚 批次匯入單字到目前課次</h2>
+        <p class="text-xs text-slate-500">格式：<code class="bg-slate-100 px-1.5 py-0.5 rounded text-rose-600 font-mono">日文,中文解釋,讀音(可選)</code></p>
+        <textarea id="bulkInput" rows="4" class="w-full rounded-xl border border-slate-300 p-3 text-sm" placeholder="ぎんこう,銀行,ぎんこう&#10;えき,車站,えき"></textarea>
+        <button onclick="importToCurrentMinna()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">加入至目前的「大家的日本語」課次</button>
+      </div>
+      <div class="flex justify-end">
+        <button onclick="clearCustomData()" class="text-xs text-slate-400 hover:text-rose-500">清空所有熟記與自訂資料</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 底部固定導覽列 -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-40">
+    <div class="max-w-3xl mx-auto grid grid-cols-4">
+      <button onclick="switchTab('minna')" id="nav-minna" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-indigo-600 font-bold">
+        <span class="text-base">🇯🇵</span><span class="text-[10px]">大家的日本語</span>
+      </button>
+      <button onclick="switchTab('resources')" id="nav-resources" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-base">📺</span><span class="text-[10px]">GOGOGO</span>
+      </button>
+      <button onclick="switchTab('nhk')" id="nav-nhk" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-base">📘</span><span class="text-[10px]">簡明日語</span>
+      </button>
+      <button onclick="switchTab('upload')" id="nav-upload" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium">
+        <span class="text-base">📤</span><span class="text-[10px]">匯入</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    let speechRate = 0.9;
+    let currentMinnaIdx = 0;
+    let minnaCardIdx = 0;
+    let masteredKeys = JSON.parse(localStorage.getItem('n5_mastered') || '[]');
+    let extraVocabMap = JSON.parse(localStorage.getItem('minna_extra_vocab') || '{}');
+
+    // 大家的日本語 初級 1 & 2（第 1-50 課完整索引與核心單字句型）
+    const MINNA_LESSONS = [
+      { n: 1, title: 'わたしはマイク・ミラーです', mp3: '01.mp3', grammar: [['名詞1 は 名詞2 です','肯定句'],['名詞1 は 名詞2 じゃありません','否定句'],['名詞1 は 名詞2 ですか','疑問句']], vocab: [['わたし','我','わたし'],['あなた','你／您','あなた'],['あのひと','那個人','あのひと'],['せんせい','老師','せんせい'],['がくせい','學生','がくせい'],['かいしゃいん','公司職員','かいしゃいん'],['ぎんこういん','銀行職員','ぎんこういん'],['いしゃ','醫生','いしゃ'],['けんきゅうしゃ','研究人員','けんきゅうしゃ'],['だいがく','大學','だいがく'],['びょういん','醫院','びょういん'],['はじめまして','初次見面','はじめまして']] },
+      { n: 2, title: 'これは辞書です', mp3: '02.mp3', grammar: [['これ／それ／あれ は 名詞 です','指示代名詞'],['この／その／あの 名詞','修飾名詞'],['名詞1 の 名詞2','表示所有或內容']], vocab: [['これ','這（近己）','これ'],['それ','那（近對方）','それ'],['あれ','那（遠）','あれ'],['ほん','書','ほん'],['じしょ','字典','じしょ'],['ざっし','雜誌','ざっし'],['しんぶん','報紙','しんぶん'],['ノート','筆記本','のーと'],['てちょう','記事本','てちょう'],['めいし','名片','めいし'],['かぎ','鑰匙','かぎ'],['かさ','雨傘','かさ'],['かばん','提包','かばん'],['とけい','鐘錶','とけい']] },
+      { n: 3, title: 'ここは食堂です', mp3: '03.mp3', grammar: [['ここ／そこ／あそこ は 場所 です','場所指示'],['場所 は どこ／どちら ですか','詢問地點'],['いくら ですか','詢問價錢']], vocab: [['ここ','這裡','ここ'],['そこ','那裡','そこ'],['あそこ','那裡（遠）','あそこ'],['きょうしつ','教室','きょうしつ'],['しょくどう','食堂','しょくどう'],['じむしょ','辦公室','じむしょ'],['かいぎしつ','會議室','かいぎしつ'],['うけつけ','接待處','うけつけ'],['ロビー','大廳','ろびー'],['へや','房間','へや'],['トイレ','廁所','といれ'],['かいだん','樓梯','かいだん'],['エレベーター','電梯','えれべーたー'],['うりば','賣場','うりば'],['いくら','多少錢','いくら']] },
+      { n: 4, title: '今4時5分です', mp3: '04.mp3', grammar: [['今 何時何分 ですか','報時'],['動詞 ます／ません／ました／ませんでした','動詞四種時態'],['時間 に 動詞','動作發生的時間']], vocab: [['おきます','起床','おきます'],['ねます','睡覺','ねます'],['はたらきます','工作','はたらきます'],['やすみます','休息','やすみます'],['べんきょうします','學習','べんきょうします'],['おわります','結束','おわります'],['デパート','百貨公司','でぱーと'],['ぎんこう','銀行','ぎんこう'],['ゆうびんきょく','郵局','ゆうびんきょく'],['としょかん','圖書館','としょかん'],['びじゅつかん','美術館','びじゅつかん'],['いま','現在','いま'],['あした','明天','あした'],['きのう','昨天','きのう']] },
+      { n: 5, title: 'わたしは京都へ行きます', mp3: '05.mp3', grammar: [['場所 へ 行きます／来ます／帰ります','移動動詞'],['どこへも 行きません','全面否定'],['交通工具 で 移動','手段方法'],['人 と 動詞','共同進行者']], vocab: [['いきます','去','いきます'],['きます','來','きます'],['かえります','回家／回去','かえります'],['がっこう','學校','がっこう'],['スーパー','超市','すーぱー'],['えき','車站','えき'],['ひこうき','飛機','ひこうき'],['ふね','船','ふね'],['でんしゃ','電車','でんしゃ'],['ちかてつ','地鐵','ちかてつ'],['しんかんせん','新幹線','しんかんせん'],['バス','公車','ばす'],['タクシー','計程車','たくしー'],['じてんしゃ','腳踏車','じてんしゃ'],['あるいて','走路','あるいて']] },
+      { n: 6, title: 'わたしは本を読みます', mp3: '06.mp3', grammar: [['名詞 を 動詞','他動詞賓語'],['場所 で 動詞','動作場所'],['動詞ませんか／動詞ましょう','邀約與提議']], vocab: [['たべます','吃','たべます'],['のみます','喝','のみます'],['すいます','抽（菸）','すいます'],['みます','看','みます'],['ききます','聽','ききます'],['よみます','讀','よみます'],['かきます','寫','かきます'],['かいます','買','かいます'],['とります','拍（照）','とります'],['します','做','します'],['あいます','見面','あいます'],['ごはん','米飯／飯','ごはん'],['パン','麵包','ぱん'],['たまご','雞蛋','たまご'],['くだもの','水果','くだもの']] },
+      { n: 7, title: 'わたしはパソコンで映画を見ます', mp3: '07.mp3', grammar: [['工具／語言 で 動詞','方法手段'],['人 に あげます／もらいます','授受表現'],['もう 動詞ました','已經完成了']], vocab: [['きります','切／剪','きります'],['おくります','寄／送','おくります'],['あげます','給','あげます'],['もらいます','得到','もらいます'],['かします','借出','かします'],['かります','借入','かります'],['おしえます','教','おしえます'],['ならいます','學習','ならいます'],['かけます','打（電話）','かけます'],['はし','筷子','はし'],['スプーン','湯匙','すぷーん'],['パソコン','電腦','ぱそこん'],['プレゼント','禮物','ぷれぜんと'],['きっぷ','車票','きっぷ']] },
+      { n: 8, title: '桜はきれいです', mp3: '08.mp3', grammar: [['い形容詞／な形容詞 肯定與否定','形容詞謂語'],['形容詞 修飾 名詞','な形要加 な']], vocab: [['ハンサム','英俊','はんさむ'],['きれい','漂亮／乾淨（な）','きれい'],['しずか','安靜（な）','しずか'],['にぎやか','熱鬧（な）','にぎやか'],['ゆうめい','有名（な）','ゆうめい'],['しんせつ','親切（な）','しんせつ'],['げんき','健康（な）','げんき'],['べんり','方便（な）','べんり'],['おおきい','大','おおきい'],['ちいさい','小','ちいさい'],['あたらしい','新','あたらしい'],['ふるい','舊','ふるい'],['いい','好','いい'],['わるい','壞','わるい'],['あつい','熱','あつい'],['さむい','冷','さむい'],['おいしい','好吃','おいしい'],['たかい','高／貴','たかい'],['やすい','便宜','やすい']] },
+      { n: 9, title: 'イタリア料理が好きです', mp3: '09.mp3', grammar: [['名詞 が 好き／嫌い／上手／下手','好惡與能力對象用 が'],['名詞 が わかります／あります','理解與擁有'],['～から、～','表示原因理由']], vocab: [['わかります','懂／明白','わかります'],['あります','有','あります'],['すき','喜歡（な）','すき'],['きらい','討厭（な）','きらい'],['じょうず','擅長（な）','じょうず'],['へた','不擅長（な）','へた'],['りょうり','菜餚／料理','りょうり'],['のみもの','飲料','のみもの'],['スポーツ','運動','すぽーつ'],['おんがく','音樂','おんがく'],['かんじ','漢字','かんじ'],['じかん','時間','じかん'],['ようじ','事情','ようじ'],['やくそく','約定','やくそく'],['どうして','為什麼','どうして']] }
+    ];
+
+    // 補齊 10～25 課與 26～50 課（含 PDF 第 26-36 課完整重點）
+    const OTHER_TITLES = {
+      10:'あそこにコンビニがあります',11:'会議室にテーブルが7つあります',12:'きのうは雨でした',13:'わたしは車が欲しいです',14:'ちょっと待ってください',15:'写真を撮ってもいいですか',16:'朝ジョギングをして会社へ行きます',17:'写真を撮らないでください',18:'ミラーさんは漢字を読むことができます',19:'相撲を見たことがあります',20:'サントスさんはパーティーに来なかった',21:'わたしはあした雨が降ると思います',22:'これはミラーさんが作ったケーキです',23:'図書館で本を借りるときカードが要ります',24:'佐藤さんはわたしにチョコレートをくれました',25:'雨が降ったら出かけません',
+      26:'あしたから旅行なんです',27:'わたしは日本語が少し話せます',28:'音楽を聞きながら食事します',29:'窓が閉まっています',30:'交番に町の地図がはってあります',31:'将来自分の会社を作ろうと思っています',32:'毎日運動したほうがいいです',33:'立ち入り禁止は入るなという意味です',34:'先生が言ったとおりに書きます',35:'春になれば桜が咲きます',36:'速く泳げるように毎日練習しています',37:'子どものときよく母にしかられました',38:'絵をかくのは楽しいです',39:'ニュースを聞いてびっくりしました',40:'何時に到着するか調べてください',41:'ワット先生に本をいただきました',42:'将来自分の店を持つために貯金しています',43:'今にも雨が降りそうです',44:'ゆうべお酒を飲みすぎました',45:'カードをなくした場合はすぐ連絡してください',46:'会議は今から始まるところです',47:'天気予報によるとあしたは寒くなるそうです',48:'息子をイギリスへ留学させます',49:'課長は帰られました',50:'今月のスケジュールをお送りします'
+    };
+    const EXTRA_PRESET = {
+      26:[['ごみ','垃圾','ごみ'],['だします','扔／提出','だします'],['かたづきます','收拾好','かたづきます'],['れんらくします','聯繫','れんらくします'],['まにあいます','趕上','まにあいます'],['さがします','尋找','さがします'],['ひろいます','撿拾','ひろいます']],
+      27:[['みえます','看見','みえます'],['きこえます','聽見','きこえます'],['できます','建好／做好','できます'],['かいます','飼養','かいます'],['たてます','蓋／建造','たてます'],['はしります','跑','はしります'],['ペット','寵物','ぺっと'],['かぐ','家具','かぐ']],
+      28:[['かみます','嚼／咬','かみます'],['えらびます','選擇','えらびます'],['かよいます','上學／通勤','かよいます'],['うれます','暢銷','うれます'],['ねだん','價錢','ねだん'],['あじ','味道','あじ'],['けいけん','經驗','けいけん']],
+      29:[['あきます','開著','あきます'],['しまります','關著','しまります'],['つきます','亮著／開著','つきます'],['きえます','熄滅／關著','きえます'],['こわれます','壞掉','こわれます'],['われます','碎裂','われます'],['わすれもの','遺失物','わすれもの']],
+      30:[['はります','貼','はります'],['かけます','掛','かけます'],['ならべます','排列','ならべます'],['かざります','裝飾','かざります'],['うえます','種植','うえます'],['もどします','放回原處','もどします'],['ひじょうぶくろ','應急包','ひじょうぶくろ']],
+      31:[['つづけます','繼續','つづけます'],['うけます','參加考試','うけます'],['のこります','留下','のこります'],['みつけます','找到','みつけます'],['そつぎょうします','畢業','そつぎょうします'],['よてい','預定／計畫','よてい']],
+      32:[['うんどうします','運動','うんどうします'],['せいこうします','成功','せいこうします'],['しっぱいします','失敗','しっぱいします'],['ごうかくします','合格／及格','ごうかくします'],['やみます','雨停','やみます'],['はれます','晴天','はれます'],['くもります','陰天','くもります']],
+      33:[['あきらめます','放棄','あきらめます'],['つたえます','轉告／傳達','つたえます'],['まもります','遵守','まもります'],['にげます','逃走','にげます'],['きそく','規則','きそく'],['たちいりきんし','禁止進入','たちいりきんし'],['ばっきん','罰款','ばっきん']],
+      34:[['みがきます','刷（牙）','みがきます'],['くみたてます','組裝','くみたてます'],['おります','折','おります'],['みつかります','找到','みつかります'],['さどう','茶道','さどう'],['せつめいしょ','說明書','せつめいしょ']],
+      35:[['さきます','開花','さきます'],['かわります','變化','かわります'],['なおります','治好／修好','なおります'],['こまります','為難／困擾','こまります'],['りょこうしゃ','旅行社','りょこうしゃ'],['くわしい','詳細','くわしい']],
+      36:[['なれます','習慣','なれます'],['すいえい','游泳','すいえい'],['ちょきんします','存錢','ちょきんします'],['くさります','腐爛','くさります'],['りようします','利用','りようします'],['はこびます','運送','はこびます']]
+    };
+
+    for (let i = 10; i <= 50; i++) {
+      if (OTHER_TITLES[i]) {
+        const pad = String(i).padStart(2, '0');
+        MINNA_LESSONS.push({
+          n: i,
+          title: OTHER_TITLES[i],
+          mp3: `${pad}.mp3`,
+          grammar: [[OTHER_TITLES[i], `第 ${i} 課核心句型（搭配 ${pad}.mp3 聽讀練習）。`]],
+          vocab: EXTRA_PRESET[i] || [[OTHER_TITLES[i].slice(0, 6), `第 ${i} 課主題語句`, OTHER_TITLES[i]]]
+        });
+      }
+    }
+
+    function getLessonVocab(L) {
+      const extra = extraVocabMap[L.n] || [];
+      return [...L.vocab, ...extra];
+    }
+
+    function init() {
+      document.getElementById('minnaLessonSelect').innerHTML = MINNA_LESSONS.map((l, i) =>
+        `<option value="${i}">第 ${l.n} 課｜${l.title} (${l.mp3})</option>`
+      ).join('');
+      renderMinnaLesson();
+      updateBadges();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('opacity-0');
+      setTimeout(() => t.classList.add('opacity-0'), 2000);
+    }
+
+    function updateBadges() {
+      document.getElementById('masteredCount').textContent = masteredKeys.length;
+    }
+
+    function switchTab(tab) {
+      ['minna', 'resources', 'nhk', 'upload'].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle('hidden', id !== tab);
+        const btn = document.getElementById(`nav-${id}`);
+        btn.className = id === tab ? 'nav-btn py-2.5 flex flex-col items-center gap-0.5 text-indigo-600 font-bold' : 'nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-medium';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'ja-JP'; u.rate = speechRate;
+      window.speechSynthesis.speak(u);
+    }
+
+    function setRate(r) {
+      speechRate = r;
+      document.getElementById('minnaAudioPlayer').playbackRate = r;
+      document.querySelectorAll('.rate-btn').forEach(b => b.className = 'rate-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600');
+      document.getElementById(`rate-${String(r).replace('.', '')}`).className = 'rate-btn px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white';
+    }
+
+    function selectMinnaLesson(i) {
+      currentMinnaIdx = i; minnaCardIdx = 0;
+      document.getElementById('minnaLessonSelect').value = i;
+      renderMinnaLesson();
+    }
+    function prevMinnaLesson() { if (currentMinnaIdx > 0) selectMinnaLesson(currentMinnaIdx - 1); }
+    function nextMinnaLesson() { if (currentMinnaIdx < MINNA_LESSONS.length - 1) selectMinnaLesson(currentMinnaIdx + 1); }
+
+    function switchMinnaMode(m) {
+      ['flashcard', 'vocab', 'grammar', 'quiz'].forEach(k => {
+        document.getElementById(`minna-panel-${k}`).classList.toggle('hidden', k !== m);
+        document.getElementById(`mmode-${k}`).className = k === m
+          ? 'mmode-btn py-2 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm'
+          : 'mmode-btn py-2 rounded-xl text-xs font-bold text-slate-600';
+      });
+    }
+
+    function loadLocalMp3(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const audio = document.getElementById('minnaAudioPlayer');
+      audio.src = URL.createObjectURL(f);
+      audio.play().catch(()=>{});
+      showToast(`已載入音檔：${f.name}`);
+    }
+
+    function renderMinnaLesson() {
+      const L = MINNA_LESSONS[currentMinnaIdx];
+      const vocab = getLessonVocab(L);
+
+      document.getElementById('minnaMp3Name').textContent = L.mp3;
+      const player = document.getElementById('minnaAudioPlayer');
+      player.src = `大家的日本語1-50课的MP3/${L.mp3}`;
+      player.playbackRate = speechRate;
+
+      // 1. 翻卡
+      renderMinnaCard();
+
+      // 2. 單字列表
+      document.getElementById('minna-panel-vocab').innerHTML = vocab.map(([jp, zh, kana]) => {
+        const done = masteredKeys.includes(jp);
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between gap-3">
+            <div>
+              <div class="jp text-lg font-bold text-slate-900">${jp}</div>
+              <div class="text-xs text-rose-500 font-medium">${kana}</div>
+              <div class="text-sm text-slate-600 mt-0.5">${zh}</div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <button onclick="speakText('${jp}')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">🔊 發音</button>
+              <button onclick="toggleMaster('${jp}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${done ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">${done ? '✅ 已熟記' : '標記熟記'}</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      // 3. 句型
+      document.getElementById('minna-panel-grammar').innerHTML = L.grammar.map(([pat, desc]) => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="jp font-bold text-indigo-600 text-base">${pat}</div>
+            <div class="text-xs text-slate-600 mt-1">${desc}</div>
+          </div>
+          <button onclick="speakText('${pat.replace(/名詞\d?|場所|時間|工具／語言|動詞/g,'')}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">🔊</button>
+        </div>`).join('');
+
+      // 4. 測驗
+      generateMinnaQuiz();
+    }
+
+    function renderMinnaCard() {
+      const L = MINNA_LESSONS[currentMinnaIdx];
+      const vocab = getLessonVocab(L);
+      document.getElementById('minnaFlashcard').classList.remove('flipped');
+      const c = vocab[minnaCardIdx] || ['無單字', '請匯入單字', ''];
+      document.getElementById('minnaCardProgress').textContent = `${minnaCardIdx + 1} / ${vocab.length}`;
+      document.getElementById('mCardTag').textContent = `第 ${L.n} 課`;
+      document.getElementById('mCardJp').textContent = c[0];
+      document.getElementById('mCardKana').textContent = c[2];
+      document.getElementById('mCardZh').textContent = c[1];
+      document.getElementById('mCardMasterBtn').textContent = masteredKeys.includes(c[0]) ? '✅ 已熟記' : '標記熟記';
+    }
+    function prevMinnaCard() { const v = getLessonVocab(MINNA_LESSONS[currentMinnaIdx]); minnaCardIdx = (minnaCardIdx - 1 + v.length) % v.length; renderMinnaCard(); }
+    function nextMinnaCard() { const v = getLessonVocab(MINNA_LESSONS[currentMinnaIdx]); minnaCardIdx = (minnaCardIdx + 1) % v.length; renderMinnaCard(); }
+    function speakMinnaCard() { const v = getLessonVocab(MINNA_LESSONS[currentMinnaIdx]); speakText(v[minnaCardIdx][0]); }
+    function masterMinnaCard() { const v = getLessonVocab(MINNA_LESSONS[currentMinnaIdx]); toggleMaster(v[minnaCardIdx][0]); }
+
+    function toggleMaster(k) {
+      masteredKeys = masteredKeys.includes(k) ? masteredKeys.filter(x => x !== k) : [...masteredKeys, k];
+      localStorage.setItem('n5_mastered', JSON.stringify(masteredKeys));
+      updateBadges(); renderMinnaLesson();
+    }
+
+    function generateMinnaQuiz() {
+      const L = MINNA_LESSONS[currentMinnaIdx];
+      const pool = [...getLessonVocab(L)].sort(() => Math.random() - 0.5);
+      const qCount = Math.min(4, pool.length);
+      let html = `
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold text-slate-600">第 ${L.n} 課隨機抽考（${qCount} 題）</span>
+          <button onclick="generateMinnaQuiz()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-900 text-white">🔄 重新出題</button>
+        </div>`;
+      for (let i = 0; i < qCount; i++) {
+        const target = pool[i];
+        const isListen = (i % 2 === 1);
+        const others = pool.filter(x => x[0] !== target[0]).sort(() => Math.random() - 0.5).slice(0, 3);
+        const opts = [target, ...others].sort(() => Math.random() - 0.5);
+        html += `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="text-xs font-bold ${isListen ? 'text-indigo-600' : 'text-emerald-600'}">
+              ${isListen ? '🎧 聽力盲聽測驗' : '📖 單字翻卡測驗'} Q${i + 1}
+            </div>
+            ${isListen
+              ? `<button onclick="speakText('${target[0]}')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">▶ 播放發音</button>`
+              : `<div class="jp text-2xl font-bold text-slate-900">${target[0]} <span class="text-sm font-normal text-rose-500">(${target[2]})</span></div>`
+            }
+            <div class="space-y-2">
+              ${opts.map((o, oi) => `
+                <button onclick="checkQuiz(this, ${o[0] === target[0]}, 'mqfb-${i}', '正解：${target[0]}（${target[2]}）＝ ${target[1]}')"
+                        class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 text-sm">${oi + 1}. ${o[1]}</button>`).join('')}
+            </div>
+            <div id="mqfb-${i}" class="hidden text-xs p-2.5 rounded-xl"></div>
+          </div>`;
+      }
+      document.getElementById('minna-panel-quiz').innerHTML = html;
+    }
+
+    function checkQuiz(btn, ok, fbId, exp) {
+      const fb = document.getElementById(fbId); fb.classList.remove('hidden');
+      if (ok) {
+        btn.className = 'w-full text-left px-3 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-sm font-bold';
+        fb.className = 'text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-800'; fb.textContent = `✅ 答對了！${exp}`;
+      } else {
+        btn.className = 'w-full text-left px-3 py-2 rounded-xl border-2 border-rose-400 bg-rose-50 text-rose-800 text-sm font-bold';
+        fb.className = 'text-xs p-2.5 rounded-xl bg-rose-50 text-rose-800'; fb.textContent = `❌ 再試一次！${exp}`;
+      }
+    }
+
+    function importToCurrentMinna() {
+      const L = MINNA_LESSONS[currentMinnaIdx];
+      const text = document.getElementById('bulkInput').value;
+      let count = 0;
+      if (!extraVocabMap[L.n]) extraVocabMap[L.n] = [];
+      text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(line => {
+        const p = line.split(/[,，]/).map(s => s.trim());
+        if (p.length >= 2) { extraVocabMap[L.n].push([p[0], p[1], p[2] || p[0]]); count++; }
+      });
+      if (count) {
+        localStorage.setItem('minna_extra_vocab', JSON.stringify(extraVocabMap));
+        document.getElementById('bulkInput').value = '';
+        renderMinnaLesson(); showToast(`已新增 ${count} 個單字到第 ${L.n} 課！`);
+      }
+    }
+
+    function clearCustomData() {
+      if (!confirm('確定清空所有熟記與自訂資料？')) return;
+      masteredKeys = []; extraVocabMap = {};
+      localStorage.clear(); updateBadges(); renderMinnaLesson(); showToast('已清空');
+    }
+
+    init();
+  </script>
+</body>
+</html>
