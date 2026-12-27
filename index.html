@@ -475,7 +475,7 @@
       const vocab = getLessonVocab(L);
       document.getElementById('minnaMp3Name').textContent = L.mp3;
       const player = document.getElementById('minnaAudioPlayer');
-      player.src = `大家的日本語1-50课的MP3/${L.mp3}`;
+      player.src = ${L.mp3}`;
       player.playbackRate = speechRate;
       renderMinnaCard();
       document.getElementById('minna-panel-vocab').innerHTML = vocab.map(([jp, zh, kana]) => {
